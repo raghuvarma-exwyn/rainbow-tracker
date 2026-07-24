@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Account Created</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #eaf2ff;
+      margin: 0;
+      padding: 0;
+    }
+    .email-container {
+      max-width: 600px;
+      margin: auto;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .header {
+      background: #e8f5e9;
+      text-align: center;
+      padding: 30px 20px 20px;
+      color: #2e7d32;
+    }
+    .header img {
+      max-width: 60px;
+    }
+    .header h1 {
+      font-size: 24px;
+      margin: 20px 0 10px;
+      color: #2e7d32;
+    }
+    .header p {
+      margin: 10px 0;
+      color: #444;
+    }
+    .section {
+      padding: 20px 30px;
+      text-align: center;
+    }
+    .section-title {
+      font-size: 20px;
+      margin-bottom: 10px;
+      color: #333;
+    }
+    .message {
+      color: #555;
+      font-size: 15px;
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+    .btn {
+      display: inline-block;
+      background: #1e65f2;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 25px;
+      text-decoration: none;
+      margin-top: 20px;
+    }
+    .footer {
+      background: #f5f9ff;
+      text-align: center;
+      padding: 20px;
+      font-size: 13px;
+      color: #666;
+    }
+    .social-icons img {
+      width: 24px;
+      margin: 0 5px;
+    }
+    .details-box {
+      background: #f5f9ff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+      text-align: left;
+    }
+    .details-box p {
+      margin: 6px 0;
+      font-size: 14px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="email-container">
+
+    <!-- Header -->
+    <div class="header">
+      <img src="https://rainbow.exwyn.com/uploads/rainbow-logo.png" alt="Logo">
+      <h1>Account Created Successfully 🎉</h1>
+      <p>Your account has been created. Below are your login details.</p>
+    </div>
+
+    <!-- Body -->
+    <div class="section">
+      <div class="section-title">Login Credentials</div>
+
+      <p class="message">
+        Hello <strong>{{name}}</strong>,<br><br>
+        Your account has been successfully created. Please find your login details below:
+      </p>
+
+      <div class="details-box">
+        <p><strong>Username:</strong> {{username}}</p>
+        <p><strong>Password:</strong> {{password}}</p>
+      </div>
+
+      {{#if login_url}}
+      <a href="{{login_url}}" class="btn">Login Now</a>
+      {{/if}}
+
+      <p class="message" style="margin-top: 15px;">
+        For security reasons, please change your password after your first login.
+      </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      Angel's Care<br>
+      123 Health Street, Wellness City<br>
+      Phone: +1 234 567 890 | Email: contact@angelscare.com
+
+      <div class="social-icons" style="margin-top: 10px;">
+        <a href="#"><img src="https://cdn-icons-png.flaticon.com/512/733/733547.png" alt="FB"></a>
+        <a href="#"><img src="https://cdn-icons-png.flaticon.com/512/733/733579.png" alt="Twitter"></a>
+        <a href="#"><img src="https://cdn-icons-png.flaticon.com/512/733/733558.png" alt="Instagram"></a>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

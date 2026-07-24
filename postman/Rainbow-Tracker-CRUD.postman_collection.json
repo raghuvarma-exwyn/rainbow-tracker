@@ -1,0 +1,632 @@
+{
+  "info": {
+    "_postman_id": "rainbow-tracker-crud-2026",
+    "name": "Rainbow Tracker - CRUD",
+    "description": "Daily Performance Tracker API collection.\n\nBase path: `/api/admin`\n\n1. Run **Auth > Login** first — it saves the JWT to `token`.\n2. All other requests use Bearer auth automatically.\n3. Update collection variables (`baseUrl`, `email`, `password`) for your environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/admin" },
+    { "key": "token", "value": "" },
+    { "key": "email", "value": "admin@example.com" },
+    { "key": "password", "value": "your-password" },
+    { "key": "metricCategoryId", "value": "1" },
+    { "key": "metricId", "value": "1" },
+    { "key": "branchId", "value": "1" },
+    { "key": "targetId", "value": "1" },
+    { "key": "entryId", "value": "1" },
+    { "key": "entryDate", "value": "2026-07-17" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('token', res.data.token);",
+                  "  console.log('Token saved to collection variable.');",
+                  "}",
+                  "pm.test('Login successful', () => {",
+                  "  pm.expect(res.success).to.eql(true);",
+                  "  pm.expect(res.data.token).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email_id\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Branches (read)",
+      "description": "Branches are managed via existing branch APIs. Tracker uses branch IDs for metrics, targets, and entries.",
+      "item": [
+        {
+          "name": "List Branches",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/branch?page=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["branch"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "10" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "regionId", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Branch By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/branch/{{branchId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Metric Categories",
+      "item": [
+        {
+          "name": "Create Metric Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) pm.collectionVariables.set('metricCategoryId', res.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Clinical Operations\",\n  \"description\": \"Delivery, EDD, vaccination metrics\",\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/tracker/metric-categories"
+          }
+        },
+        {
+          "name": "List Metric Categories",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/metric-categories?page=1&pageSize=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "metric-categories"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "50" },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Metric Category By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tracker/metric-categories/{{metricCategoryId}}"
+          }
+        },
+        {
+          "name": "Update Metric Category",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Clinical Operations Updated\",\n  \"description\": \"Updated description\",\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/tracker/metric-categories/{{metricCategoryId}}"
+          }
+        },
+        {
+          "name": "Delete Metric Category",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/tracker/metric-categories/{{metricCategoryId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Metrics",
+      "item": [
+        {
+          "name": "Create Metric",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) pm.collectionVariables.set('metricId', res.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Delivery Count\",\n  \"category_id\": {{metricCategoryId}},\n  \"uom\": \"Count\",\n  \"data_type\": \"count\",\n  \"remarks_mandatory\": false,\n  \"higher_is_better\": true,\n  \"status\": 1,\n  \"branchIds\": [{{branchId}}]\n}"
+            },
+            "url": "{{baseUrl}}/tracker/metrics"
+          }
+        },
+        {
+          "name": "List Metrics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/metrics?page=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "metrics"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "10" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "categoryId", "value": "", "disabled": true },
+                { "key": "branchId", "value": "{{branchId}}", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Metric By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tracker/metrics/{{metricId}}"
+          }
+        },
+        {
+          "name": "Update Metric",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Delivery Count Updated\",\n  \"uom\": \"Count\",\n  \"remarks_mandatory\": true,\n  \"status\": 1,\n  \"branchIds\": [{{branchId}}]\n}"
+            },
+            "url": "{{baseUrl}}/tracker/metrics/{{metricId}}"
+          }
+        },
+        {
+          "name": "Delete Metric",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/tracker/metrics/{{metricId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Targets",
+      "item": [
+        {
+          "name": "Create Target",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) pm.collectionVariables.set('targetId', res.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metric_id\": {{metricId}},\n  \"branch_id\": {{branchId}},\n  \"period_type\": \"daily\",\n  \"target_value\": 50,\n  \"effective_from\": \"2026-01-01\",\n  \"effective_to\": null,\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/tracker/targets"
+          }
+        },
+        {
+          "name": "List Targets",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/targets?page=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "targets"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "10" },
+                { "key": "metricId", "value": "", "disabled": true },
+                { "key": "branchId", "value": "{{branchId}}", "disabled": true },
+                { "key": "periodType", "value": "daily", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Target By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tracker/targets/{{targetId}}"
+          }
+        },
+        {
+          "name": "Update Target",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_value\": 55,\n  \"effective_to\": \"2026-12-31\",\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/tracker/targets/{{targetId}}"
+          }
+        },
+        {
+          "name": "Delete Target",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/tracker/targets/{{targetId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Daily Entries",
+      "item": [
+        {
+          "name": "Get Entry Form",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/entries/form?branchId={{branchId}}&entryDate={{entryDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "entries", "form"],
+              "query": [
+                { "key": "branchId", "value": "{{branchId}}" },
+                { "key": "entryDate", "value": "{{entryDate}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Entry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) pm.collectionVariables.set('entryId', res.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entry_date\": \"{{entryDate}}\",\n  \"branch_id\": {{branchId}},\n  \"metric_id\": {{metricId}},\n  \"actual_value\": 45,\n  \"remarks\": \"Normal day\"\n}"
+            },
+            "url": "{{baseUrl}}/tracker/entries"
+          }
+        },
+        {
+          "name": "Create Bulk Entries",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entry_date\": \"{{entryDate}}\",\n  \"branch_id\": {{branchId}},\n  \"entries\": [\n    {\n      \"metric_id\": {{metricId}},\n      \"actual_value\": 48,\n      \"remarks\": \"Bulk entry 1\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/tracker/entries/bulk"
+          }
+        },
+        {
+          "name": "List Entries",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/entries?page=1&pageSize=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "entries"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "20" },
+                { "key": "entryDate", "value": "{{entryDate}}", "disabled": true },
+                { "key": "branchId", "value": "{{branchId}}", "disabled": true },
+                { "key": "metricId", "value": "", "disabled": true },
+                { "key": "startDate", "value": "", "disabled": true },
+                { "key": "endDate", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Entry By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tracker/entries/{{entryId}}"
+          }
+        },
+        {
+          "name": "Update Entry",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actual_value\": 52,\n  \"remarks\": \"Updated value\"\n}"
+            },
+            "url": "{{baseUrl}}/tracker/entries/{{entryId}}"
+          }
+        },
+        {
+          "name": "Delete Entry",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/tracker/entries/{{entryId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Evaluation",
+      "item": [
+        {
+          "name": "Daily Evaluation",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/evaluation/daily?entryDate={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "evaluation", "daily"],
+              "query": [
+                { "key": "entryDate", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" },
+                { "key": "metricId", "value": "", "disabled": true },
+                { "key": "regionId", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Monthly Evaluation",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/evaluation/monthly?year=2026&month=7&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "evaluation", "monthly"],
+              "query": [
+                { "key": "year", "value": "2026" },
+                { "key": "month", "value": "7" },
+                { "key": "branchId", "value": "{{branchId}}" },
+                { "key": "metricId", "value": "", "disabled": true },
+                { "key": "regionId", "value": "", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/dashboard?branchId={{branchId}}&date={{entryDate}}&period=daily",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "dashboard"],
+              "query": [
+                { "key": "branchId", "value": "{{branchId}}", "description": "Optional — omit for all branches" },
+                { "key": "date", "value": "{{entryDate}}", "description": "Single-day filter (YYYY-MM-DD)" },
+                { "key": "month", "value": "2026-07", "disabled": true, "description": "Month filter (YYYY-MM)" },
+                { "key": "year", "value": "2026", "disabled": true, "description": "Year filter (YYYY)" },
+                { "key": "period", "value": "daily", "description": "Trend period: daily | weekly | monthly" },
+                { "key": "categoryId", "value": "", "disabled": true },
+                { "key": "metricId", "value": "", "disabled": true },
+                { "key": "regionId", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Trends",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/trends?period=daily&date={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "trends"],
+              "query": [
+                { "key": "period", "value": "daily", "description": "daily | weekly | monthly" },
+                { "key": "date", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" },
+                { "key": "metricId", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Missing Entry Alerts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/alerts/missing-entries?date={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "alerts", "missing-entries"],
+              "query": [
+                { "key": "date", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" },
+                { "key": "regionId", "value": "", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Daily Report (JSON)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/reports/daily?entryDate={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "reports", "daily"],
+              "query": [
+                { "key": "entryDate", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Monthly Report (JSON)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/reports/monthly?year=2026&month=7&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "reports", "monthly"],
+              "query": [
+                { "key": "year", "value": "2026" },
+                { "key": "month", "value": "7" },
+                { "key": "branchId", "value": "{{branchId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Metric-wise Report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tracker/reports/metric-wise?year=2026&month=7"
+          }
+        },
+        {
+          "name": "Location-wise Report",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tracker/reports/location-wise?year=2026&month=7"
+          }
+        },
+        {
+          "name": "Target vs Actual Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/reports/target-vs-actual?date={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "reports", "target-vs-actual"],
+              "query": [
+                { "key": "date", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trend Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/reports/trend?period=daily&date={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "reports", "trend"],
+              "query": [
+                { "key": "period", "value": "daily" },
+                { "key": "date", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Excel",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/reports/export/excel?reportType=daily&entryDate={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "reports", "export", "excel"],
+              "query": [
+                { "key": "reportType", "value": "daily", "description": "daily | monthly | metric-wise | location-wise | target-vs-actual | trend" },
+                { "key": "entryDate", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export PDF",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tracker/reports/export/pdf?reportType=daily&entryDate={{entryDate}}&branchId={{branchId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tracker", "reports", "export", "pdf"],
+              "query": [
+                { "key": "reportType", "value": "daily" },
+                { "key": "entryDate", "value": "{{entryDate}}" },
+                { "key": "branchId", "value": "{{branchId}}" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

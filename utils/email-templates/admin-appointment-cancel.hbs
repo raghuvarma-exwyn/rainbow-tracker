@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Refund Bank Details Submitted</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #eef3ff;
+      margin: 0;
+      padding: 0;
+    }
+
+    .email-container {
+      max-width: 600px;
+      margin: auto;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #d9e4ff;
+    }
+
+    .header {
+      background: #1e65f2;
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .section {
+      padding: 20px 30px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .details-box {
+      background: #f5f9ff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .details-box p {
+      margin: 6px 0;
+      font-size: 14px;
+      color: #333;
+    }
+
+    .footer {
+      background: #f5f9ff;
+      padding: 15px;
+      font-size: 12px;
+      text-align: center;
+      color: #777;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="email-container">
+
+    <!-- Header -->
+    <div class="header">
+      <h1>Refund Request – Appointment Cancellation</h1>
+    </div> <!-- Body -->
+    <div class="section">
+      <p style="font-size:14px; color:#333;"> Dear Finance Team, <br><br> We have received a request for cancellation of
+        an appointment from the <strong>Mobile App</strong>. Please find the details below and initiate the refund process.
+      </p> <!-- Patient Details -->
+      <div class="section-title">Patient & Appointment Details</div>
+      <div class="details-box">
+        <table class="details-table">
+          <tr>
+            <td>Booking Number</td>
+            <td>{{booking_number}}</td>
+          </tr>
+          <tr>
+            <td>Patient Name</td>
+            <td>{{patient_name}}</td>
+          </tr>
+          <tr>
+            <td>Phone Number</td>
+            <td>{{phone_number}}</td>
+          </tr>
+          <tr>
+            <td>Email ID</td>
+            <td>{{email_id}}</td>
+          </tr>
+          <tr>
+            <td>Doctor Name</td>
+            <td>{{doctor_name}}</td>
+          </tr>
+          <tr>
+            <td>Hospital Location</td>
+            <td>{{hospital_location}}</td>
+          </tr>
+          <tr>
+            <td>Reason for Cancellation</td>
+            <td>{{cancellation_reason}}</td>
+          </tr>
+        </table>
+      </div> <!-- Payment Details -->
+      <div class="section-title" style="margin-top:20px;">Payment Details</div>
+      <div class="details-box">
+        <table class="details-table">
+          <tr>
+            <td>Amount Paid</td>
+            <td>₹{{amount_paid}}</td>
+          </tr>
+          <tr>
+            <td>Payment Mode</td>
+            <td>{{payment_mode}}</td>
+          </tr>
+          <tr>
+            <td>Transaction ID</td>
+            <td>{{transaction_id}}</td>
+          </tr>
+          <tr>
+            <td>Transaction Date</td>
+            <td>{{transaction_date}}</td>
+          </tr>
+        </table>
+      </div> <!-- Bank Details -->
+      <div class="section-title" style="margin-top:20px;">Bank Details for Refund</div>
+      <div class="details-box">
+        <table class="details-table">
+          <tr>
+            <td>Account Holder Name</td>
+            <td>{{account_holder_name}}</td>
+          </tr>
+          <tr>
+            <td>Account Number</td>
+            <td>{{account_number}}</td>
+          </tr>
+          <tr>
+            <td>IFSC Code</td>
+            <td>{{ifsc_code}}</td>
+          </tr>
+        </table>
+      </div>
+      <p class="note"> <strong>Refund Processing Time:</strong> {{refund_processing_time}} working days. <br><br> Please
+        initiate the refund as per the PayU settlement process and update the system accordingly. If any discrepancies
+        are found or additional details are required, kindly reach out to the patient or reply to this email. </p>
+      <p style="font-size:14px; color:#333; margin-top:20px;"> Thank you for your prompt attention to this matter.
+        <br><br> Best regards,<br> <strong>Team Rainbow</strong> </p>
+    </div> <!-- Footer -->
+    <div class="footer"> This is an automated system-generated email. Please do not reply. </div>
+
+  </div>
+
+</body>
+
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Appointment Cancelled</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #eaf2ff;
+            margin: 0;
+            padding: 0;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: auto;
+            background: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: #fcebeb;
+            text-align: center;
+            padding: 30px 20px 20px;
+            color: #b30000;
+        }
+
+        .header img {
+            max-width: 60px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin: 20px 0 10px;
+            color: #b30000;
+        }
+
+        .header p {
+            margin: 10px 0;
+            color: #444;
+        }
+
+        .section {
+            padding: 20px 30px;
+            text-align: center;
+        }
+
+        .section-title {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .message {
+            color: #555;
+            font-size: 15px;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #1e65f2;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+
+        .footer {
+            background: #f5f9ff;
+            text-align: center;
+            padding: 20px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .social-icons img {
+            width: 24px;
+            margin: 0 5px;
+        }
+
+        .details-box {
+            background: #f5f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .details-box p {
+            margin: 6px 0;
+            font-size: 14px;
+            color: #333;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="email-container">
+
+        <!-- Header -->
+        <div class="header">
+            <img src="https://rainbow.exwyn.com/uploads/rainbow-logo.png" alt="Logo">
+            <h1>Appointment Cancelled</h1>
+            <p>Your appointment has been successfully cancelled.</p>
+        </div>
+
+        <!-- Body -->
+        <div class="section">
+            <div class="section-title">Cancellation Details</div>
+            <p class="message">
+                Hello <strong>{{patient_name}}</strong>,<br><br>
+                Your appointment scheduled on <strong>{{appointment_date}}</strong> with
+                <strong>{{doctor_name}}</strong> has been cancelled.
+            </p>
+
+            <div class="details-box">
+                <p><strong>Appointment ID:</strong> {{appointment_id}}</p>
+                <p><strong>Status:</strong> Cancelled</p>
+                <p><strong>Payment Method:</strong> {{payment_type}}</p>
+            </div>
+
+            <!-- Refund Section for PayU -->
+            <div class="section" style="padding-top:10px;">
+                <div class="section-title">Refund Process</div>
+                <p class="message">
+                    Since your payment was made using <strong>PayU</strong>, we will initiate the refund after verifying
+                    your bank details.
+                </p>
+
+                <p class="message">
+                    If you have not already submitted your bank details, please click the button below to provide them:
+                </p>
+
+                <a href="{{refund_form_url}}" class="btn">Submit Bank Details</a>
+
+                <p class="message" style="margin-top: 15px; font-size: 13px;">
+                    Refunds usually take 5–7 business days to reflect in your bank account.
+                </p>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            Angel's Care<br>
+            123 Health Street, Wellness City<br>
+            Phone: +1 234 567 890 | Email: contact@angelscare.com
+            <div class="social-icons" style="margin-top: 10px;">
+                <a href="#"><img src="https://cdn-icons-png.flaticon.com/512/733/733547.png" alt="FB"></a>
+                <a href="#"><img src="https://cdn-icons-png.flaticon.com/512/733/733579.png" alt="Twitter"></a>
+                <a href="#"><img src="https://cdn-icons-png.flaticon.com/512/733/733558.png" alt="Instagram"></a>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+
+</html>

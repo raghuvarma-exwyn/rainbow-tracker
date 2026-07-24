@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Circle border -->
+  <circle cx="12" cy="12" r="11"></circle>
+
+  <!-- Video camera icon (outline only, no fill) -->
+  <rect x="8" y="10" width="5" height="4" rx="1"></rect>
+  <path d="M13 11l3-2v6l-3-2"></path>
+</svg>

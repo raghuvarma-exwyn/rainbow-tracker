@@ -1,0 +1,40 @@
+{
+  "files": {
+    "main.css": "/static/css/main.437e593d.css",
+    "main.js": "/static/js/main.db5e7296.js",
+    "static/media/remixicon.svg": "/static/media/remixicon.2e3096e509b3e0c94863.svg",
+    "static/media/doctor-login-bg.png": "/static/media/doctor-login-bg.df82d4d78ba7df5c6689.png",
+    "static/media/login-background.png": "/static/media/login-background.4387b1172eff9efa45f2.png",
+    "static/media/remixicon.eot": "/static/media/remixicon.29066d810a74e994be27.eot",
+    "static/media/remixicon.ttf": "/static/media/remixicon.868d1a768f4762dbcc3e.ttf",
+    "static/media/hero-slide-1.jpg": "/static/media/hero-slide-1.d9b902421074189a30c2.jpg",
+    "static/media/hero-slide-2.jpg": "/static/media/hero-slide-2.d9b902421074189a30c2.jpg",
+    "static/media/hero-slide-3.jpg": "/static/media/hero-slide-3.d9b902421074189a30c2.jpg",
+    "static/media/remixicon.woff": "/static/media/remixicon.ce82bb240fef24f93f95.woff",
+    "static/media/bootstrap-icons.woff?": "/static/media/bootstrap-icons.1295669cd4e305c97f2c.woff",
+    "static/media/remixicon.woff2": "/static/media/remixicon.bb211d855a1864aa5b67.woff2",
+    "static/media/flaticon_hinton.svg": "/static/media/flaticon_hinton.68ce1e9688c333a3362a.svg",
+    "static/media/hero-bg-bottom.jpg": "/static/media/hero-bg-bottom.3aaf6e580bd764ca55c5.jpg",
+    "static/media/bootstrap-icons.woff2?": "/static/media/bootstrap-icons.92ea18a81d737146ff04.woff2",
+    "static/media/hero-bg-top.jpg": "/static/media/hero-bg-top.e27c29d5b0629b6efbb3.jpg",
+    "static/media/br-bg-4.jpg": "/static/media/br-bg-4.6ac9f250371090a90579.jpg",
+    "static/media/about-img-3.jpg": "/static/media/about-img-3.0b76939056a86772a168.jpg",
+    "static/media/br-bg-3.jpg": "/static/media/br-bg-3.290eadcaa18000711b95.jpg",
+    "static/media/testimonial-bg.jpg": "/static/media/testimonial-bg.bb6efef21cb7029c819d.jpg",
+    "static/media/appointment-bg.jpg": "/static/media/appointment-bg.1a8f409043963e364ea8.jpg",
+    "static/media/flaticon_hinton.eot": "/static/media/flaticon_hinton.e0c687ddf42646f7747a.eot",
+    "static/media/flaticon_hinton.ttf": "/static/media/flaticon_hinton.3fa60bf0f9f9c894eb3d.ttf",
+    "static/media/flaticon_hinton.woff": "/static/media/flaticon_hinton.d470483e228a38e053fb.woff",
+    "static/media/flaticon_hinton.woff2": "/static/media/flaticon_hinton.3a2c8224aba23418523f.woff2",
+    "static/media/heart-shape.svg": "/static/media/heart-shape.b0da914403f1d472551c.svg",
+    "index.html": "/index.html",
+    "static/media/down-arrow-1.svg": "/static/media/down-arrow-1.c1492ec40fdd2c3c63f6.svg",
+    "static/media/down-arrow-white.svg": "/static/media/down-arrow-white.3a8daf7cba2000532bbb.svg",
+    "main.437e593d.css.map": "/static/css/main.437e593d.css.map",
+    "main.db5e7296.js.map": "/static/js/main.db5e7296.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.437e593d.css",
+    "static/js/main.db5e7296.js"
+  ]
+}
