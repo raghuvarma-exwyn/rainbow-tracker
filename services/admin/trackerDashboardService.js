@@ -19,7 +19,31 @@ const {
 
 function resolveDateRange(filters = {}) {
   const today = todayInTz();
-  const { date, month, year } = filters;
+  const { date, month, year, startDate, endDate } = filters;
+
+  if (startDate && endDate) {
+    const startParsed = dayjs.tz(startDate, 'YYYY-MM-DD', TZ);
+    const endParsed = dayjs.tz(endDate, 'YYYY-MM-DD', TZ);
+    if (!startParsed.isValid() || !endParsed.isValid()) {
+      const err = new Error('Invalid date range filter');
+      err.statusCode = 400;
+      throw err;
+    }
+    let start = startParsed.format('YYYY-MM-DD');
+    let end = endParsed.format('YYYY-MM-DD');
+    if (start > end) {
+      const swap = start;
+      start = end;
+      end = swap;
+    }
+    const cappedEnd = end > today ? today : end;
+    const cappedStart = start > cappedEnd ? cappedEnd : start;
+    return {
+      startDate: cappedStart,
+      endDate: cappedEnd,
+      referenceDate: cappedEnd,
+    };
+  }
 
   if (date) {
     const parsed = dayjs.tz(date, 'YYYY-MM-DD', TZ);
