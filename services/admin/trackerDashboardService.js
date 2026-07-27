@@ -15,6 +15,7 @@ const {
   todayInTz,
   nowInTz,
   getWeekRange,
+  safeFormatDate,
 } = require('../../utils/performanceTracker.helper');
 
 function resolveDateRange(filters = {}) {
@@ -86,10 +87,7 @@ function resolveDateRange(filters = {}) {
 }
 
 function normalizeEntryDate(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const parsed = dayjs(value);
-  if (!parsed.isValid()) return null;
-  return parsed.format('YYYY-MM-DD');
+  return safeFormatDate(value);
 }
 
 function getWeekKey(dateStr) {
@@ -293,6 +291,108 @@ async function resolveDashboardBranches(filters = {}) {
   });
 }
 
+/**
+ * Aggregate KPI / metric rows using the target effective on each entry date
+ * (so previous target versions are applied for historical days).
+ */
+function buildMetricRowsFromEntries(entries, targets, branches, filters = {}) {
+  const branchMap = Object.fromEntries(branches.map((b) => [b.id, b]));
+  const aggregates = new Map();
+
+  for (const entry of entries) {
+    const metric = entry.metric;
+    if (!metric) continue;
+    if (!matchesMetricFilters(metric, filters)) continue;
+
+    const entryDate = normalizeEntryDate(entry.entry_date);
+    if (!entryDate) continue;
+
+    const targetValue = targetService.resolveDailyTargetValue(
+      targets,
+      entry.metric_id,
+      entry.branch_id,
+      entryDate
+    );
+
+    const key = `${entry.branch_id}_${entry.metric_id}`;
+    const row = aggregates.get(key) || {
+      branchId: entry.branch_id,
+      branchName: branchMap[entry.branch_id]?.name ?? null,
+      metricId: metric.id,
+      metricName: metric.name,
+      categoryName: metric.category?.name || 'Uncategorized',
+      categoryId: metric.category?.id ?? null,
+      higherIsBetter: metric.higher_is_better ?? true,
+      actualSum: 0,
+      targetSum: 0,
+      targetCount: 0,
+      entryCount: 0,
+    };
+
+    row.actualSum += parseFloat(entry.actual_value) || 0;
+    row.entryCount += 1;
+    if (targetValue !== null && targetValue !== undefined) {
+      row.targetSum += targetValue;
+      row.targetCount += 1;
+    }
+    aggregates.set(key, row);
+  }
+
+  let achieved = 0;
+  let missed = 0;
+  let nearTarget = 0;
+  let evaluated = 0;
+
+  const metricRows = Array.from(aggregates.values()).map((row) => {
+    const actualValue = row.entryCount
+      ? parseFloat(row.actualSum.toFixed(2))
+      : null;
+    const targetValue = row.targetCount
+      ? parseFloat(row.targetSum.toFixed(2))
+      : null;
+    const evalResult =
+      actualValue !== null
+        ? evaluatePerformance(actualValue, targetValue, row.higherIsBetter)
+        : null;
+
+    if (evalResult && targetValue !== null) {
+      evaluated += 1;
+      if (evalResult.isAchieved) achieved += 1;
+      else if (evalResult.isMissed) missed += 1;
+      else if (evalResult.isNearTarget) nearTarget += 1;
+    }
+
+    return {
+      branchId: row.branchId,
+      branchName: row.branchName,
+      metricId: row.metricId,
+      metricName: row.metricName,
+      categoryName: row.categoryName,
+      actualValue,
+      targetValue,
+      achievementPct: evalResult?.achievementPct ?? 0,
+      status: evalResult?.status ?? 'NO_TARGET',
+      isAchieved: evalResult?.isAchieved ?? false,
+      isMissed: evalResult?.isMissed ?? false,
+      isNearTarget: evalResult?.isNearTarget ?? false,
+    };
+  });
+
+  const totalWithData = metricRows.filter((row) => row.actualValue !== null).length;
+
+  return {
+    kpiSummary: {
+      totalMetrics: totalWithData || metricRows.length,
+      achieved,
+      missed,
+      nearTarget,
+      overallAchievementPct:
+        evaluated > 0 ? parseFloat(((achieved / evaluated) * 100).toFixed(2)) : 0,
+    },
+    metricRows,
+  };
+}
+
 exports.getDashboard = async (filters = {}) => {
   const branchId = filters.branchId ? Number(filters.branchId) : null;
   const period = filters.period || 'daily';
@@ -311,24 +411,6 @@ exports.getDashboard = async (filters = {}) => {
   const branchIds = branches.map((branch) => branch.id);
   const metricFilter = { categoryId, metricId };
 
-  let kpiSummary = {
-    totalMetrics: 0,
-    achieved: 0,
-    missed: 0,
-    nearTarget: 0,
-    overallAchievementPct: 0,
-  };
-  const metricRows = [];
-  const metricMeta = {};
-
-  for (const branch of branches) {
-    const formData = await dailyEntryService.getEntryForm(branch.id, dateRange.referenceDate);
-    const branchData = await buildMetricRows(formData.items, metricFilter, branch);
-    kpiSummary = mergeKpiSummaries([kpiSummary, branchData.kpiSummary]);
-    metricRows.push(...branchData.metricRows);
-    Object.assign(metricMeta, branchData.metricMeta);
-  }
-
   const entryWhere = {
     branch_id: { [Op.in]: branchIds },
     isDeleted: 0,
@@ -346,31 +428,73 @@ exports.getDashboard = async (filters = {}) => {
     order: [['entry_date', 'ASC']],
   });
 
+  // All overlapping target versions in the range (current + previous)
+  const targets = await targetService.loadDailyTargetsForRange({
+    branchIds,
+    metricIds: metricId ? [metricId] : null,
+    startDate: dateRange.startDate,
+    endDate: dateRange.endDate,
+  });
+
+  const isSingleDay = dateRange.startDate === dateRange.endDate;
+  let kpiSummary;
+  let metricRows;
+
+  if (isSingleDay) {
+    // Keep form-shaped rows for a single day (includes metrics with no entry yet)
+    kpiSummary = {
+      totalMetrics: 0,
+      achieved: 0,
+      missed: 0,
+      nearTarget: 0,
+      overallAchievementPct: 0,
+    };
+    metricRows = [];
+    for (const branch of branches) {
+      const formData = await dailyEntryService.getEntryForm(branch.id, dateRange.referenceDate);
+      // Ensure form targets come from date-effective resolution (including previous versions)
+      formData.items = formData.items.map((item) => ({
+        ...item,
+        targetValue: targetService.resolveDailyTargetValue(
+          targets,
+          item.metric.id,
+          branch.id,
+          dateRange.referenceDate
+        ),
+      }));
+      const branchData = await buildMetricRows(formData.items, metricFilter, branch);
+      kpiSummary = mergeKpiSummaries([kpiSummary, branchData.kpiSummary]);
+      metricRows.push(...branchData.metricRows);
+    }
+  } else {
+    ({ kpiSummary, metricRows } = buildMetricRowsFromEntries(
+      entries,
+      targets,
+      branches,
+      metricFilter
+    ));
+  }
+
   const trendEntries = [];
   for (const entry of entries) {
-    const metaKey = `${entry.branch_id}_${entry.metric_id}`;
-    const meta = metricMeta[metaKey];
-    if (!meta) continue;
-    if (categoryId && meta.categoryId !== categoryId) continue;
+    if (!matchesMetricFilters(entry.metric, metricFilter)) continue;
 
     const entryDate = normalizeEntryDate(entry.entry_date);
     if (!entryDate) continue;
 
-    let targetValue = meta.target;
-    if (entryDate !== dateRange.referenceDate) {
-      targetValue = await targetService.getDailyTargetValue(
-        entry.metric_id,
-        entry.branch_id,
-        entryDate
-      );
-    }
+    const targetValue = targetService.resolveDailyTargetValue(
+      targets,
+      entry.metric_id,
+      entry.branch_id,
+      entryDate
+    );
 
     trendEntries.push({
       entry_date: entryDate,
       actual_value: parseFloat(entry.actual_value),
       metric_id: entry.metric_id,
       target_value: targetValue,
-      higher_is_better: meta.higherIsBetter,
+      higher_is_better: entry.metric.higher_is_better ?? true,
     });
   }
 
@@ -461,6 +585,18 @@ exports.getTrendData = async (filters = {}) => {
     order: [['entry_date', 'ASC']],
   });
 
+  const branchIds = [...new Set(entries.map((e) => e.branch_id))];
+  const metricIds = metricId
+    ? [Number(metricId)]
+    : [...new Set(entries.map((e) => e.metric_id))];
+
+  const targets = await targetService.loadDailyTargetsForRange({
+    branchIds,
+    metricIds,
+    startDate,
+    endDate,
+  });
+
   const trendEntries = [];
   for (const entry of entries) {
     if (categoryId && entry.metric.category?.id !== Number(categoryId)) continue;
@@ -468,7 +604,8 @@ exports.getTrendData = async (filters = {}) => {
     const entryDate = normalizeEntryDate(entry.entry_date);
     if (!entryDate) continue;
 
-    const targetValue = await targetService.getDailyTargetValue(
+    const targetValue = targetService.resolveDailyTargetValue(
+      targets,
       entry.metric_id,
       entry.branch_id,
       entryDate

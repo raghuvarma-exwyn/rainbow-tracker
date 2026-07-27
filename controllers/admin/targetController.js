@@ -37,7 +37,7 @@ module.exports = {
       if (!data) return res.status(404).json({ message: 'Target not found', status: 404, success: false });
       return res.status(200).json({ data, message: 'Target updated successfully', status: 200, success: true });
     } catch (err) {
-      return res.status(500).json({ message: err.message, status: 500, success: false });
+      return res.status(err.statusCode || 500).json({ message: err.message, status: err.statusCode || 500, success: false });
     }
   },
 

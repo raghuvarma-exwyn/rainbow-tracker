@@ -18,8 +18,27 @@ module.exports = (sequelize, DataTypes) => {
       defaultValue: 'daily',
     },
     target_value: { type: DataTypes.DECIMAL(15, 2), allowNull: false },
-    effective_from: { type: DataTypes.DATEONLY, allowNull: false },
-    effective_to: { type: DataTypes.DATEONLY, allowNull: true },
+    effective_from: {
+      type: DataTypes.DATEONLY,
+      allowNull: false,
+      get() {
+        const value = this.getDataValue('effective_from');
+        if (value === null || value === undefined || value === '') return value;
+        if (typeof value === 'string') return value.slice(0, 10);
+        // Avoid UTC day-shift when Sequelize returns a Date for DATEONLY
+        return value.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      },
+    },
+    effective_to: {
+      type: DataTypes.DATEONLY,
+      allowNull: true,
+      get() {
+        const value = this.getDataValue('effective_to');
+        if (value === null || value === undefined || value === '') return null;
+        if (typeof value === 'string') return value.slice(0, 10);
+        return value.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      },
+    },
     status: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     createdby: { type: DataTypes.STRING, allowNull: true },
     updatedby: { type: DataTypes.STRING, allowNull: true },
