@@ -224,6 +224,7 @@ router.delete('/tracker/targets/:id', auth, checkTrackerPermission(TRACKER_MODUL
 router.post('/tracker/entries', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'create'), dailyEntryController.createEntry);
 router.post('/tracker/entries/bulk', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'create'), dailyEntryController.createBulkEntries);
 router.get('/tracker/entries', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'view'), dailyEntryController.getEntries);
+router.get('/tracker/entries/logs', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'view'), dailyEntryController.getEntryLogs);
 router.get('/tracker/entries/form', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'view'), dailyEntryController.getEntryForm);
 router.get('/tracker/entries/:id', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'view'), dailyEntryController.getEntryById);
 router.put('/tracker/entries/:id', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'edit'), dailyEntryController.updateEntry);
@@ -237,6 +238,7 @@ router.get('/tracker/evaluation/monthly', auth, checkTrackerPermission(TRACKER_M
 router.get('/tracker/dashboard', auth,  trackerDashboardController.getDashboard);
 router.get('/tracker/trends', auth,  trackerDashboardController.getTrends);
 router.get('/tracker/alerts/missing-entries', auth, trackerDashboardController.getMissingEntryAlerts);
+router.post('/tracker/alerts/remind-today', auth, checkTrackerPermission(TRACKER_MODULES.dailyEntry, 'create'), trackerDashboardController.sendTodayDataReminders);
 
 // ================= TRACKER — REPORTS =================
 router.get('/tracker/reports/:type', auth,  trackerReportController.getReport);

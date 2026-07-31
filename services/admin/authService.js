@@ -10,6 +10,7 @@ const Region = require('../../models').regions;
 const User = require('../../models').users;
 const Role = require('../../models').roles;
 const Permission = require('../../models').permissions;
+const Metric = require('../../models').metrics;
 
 const comparePasswords = async (plainPassword, hashedPassword) => {
   const match = await bcrypt.compare(plainPassword, hashedPassword);
@@ -50,24 +51,31 @@ exports.login = async (payload) => {
           }
         ]
       },
-      {
-        model: Branch,
-        as: "branches",
-        through: { attributes: [] },
-        include: [
-          {
-            model: Region,
-            as: "region",
-            attributes: [
-              "id",
-              "region_id",
-              "name",
-            ],
-          },
-        ],
-      },
-    ]
-  });
+        {
+          model: Branch,
+          as: "branches",
+          through: { attributes: [] },
+          include: [
+            {
+              model: Region,
+              as: "region",
+              attributes: [
+                "id",
+                "region_id",
+                "name",
+              ],
+            },
+          ],
+        },
+        {
+          model: Metric,
+          as: "metrics",
+          attributes: ["id", "name"],
+          through: { attributes: [] },
+          required: false,
+        },
+      ]
+    });
 
   if (!existingUser) {
     return {
@@ -194,6 +202,13 @@ exports.updateFcmToken = async (email_id, token) => {
             },
           ],
         },
+        {
+          model: Metric,
+          as: "metrics",
+          attributes: ["id", "name"],
+          through: { attributes: [] },
+          required: false,
+        },
       ]
     });
 
@@ -241,6 +256,8 @@ exports.updateFcmToken = async (email_id, token) => {
     // }));
 
     const branchIds = existingUser.branches.map((b) => b.id);
+    const metrics = existingUser.metrics || [];
+    const metricIds = metrics.map((m) => m.id);
 
     return {
       user: existingUser,
@@ -248,7 +265,9 @@ exports.updateFcmToken = async (email_id, token) => {
       permissions,
       menu,
       branches : existingUser.branches,
-      branchIds
+      branchIds,
+      metrics,
+      metricIds
     };
 
   } catch (error) {

@@ -1,6 +1,6 @@
 const dailyEntryService = require('../../services/admin/dailyEntryService');
 
-const auditUser = (req) => req.user?.name || req.user?.email || String(req.user?.id || 'system');
+const auditUser = (req) => req.user?.user?.first_name + ' ' + req.user?.user?.last_name || req.user?.user?.email || String(req.user?.user?.id || 'system');
 
 module.exports = {
   async createEntry(req, res) {
@@ -30,13 +30,28 @@ module.exports = {
     }
   },
 
+  async getEntryLogs(req, res) {
+    try {
+      const data = await dailyEntryService.getEntryLogs(req.query);
+      return res.status(200).json({ data, message: 'Entry logs fetched successfully', status: 200, success: true });
+    } catch (err) {
+      return res.status(500).json({ message: err.message, status: 500, success: false });
+    }
+  },
+
   async getEntryForm(req, res) {
     try {
       const { branchId, entryDate } = req.query;
       if (!branchId || !entryDate) {
         return res.status(400).json({ message: 'branchId and entryDate are required', status: 400, success: false });
       }
-      const data = await dailyEntryService.getEntryForm(branchId, entryDate);
+      const roleId = Number(req.user?.user?.role_id || req.user?.roleId || 0);
+      const assignedMetricIds = Array.isArray(req.user?.metricIds)
+        ? req.user.metricIds
+        : [];
+      const data = await dailyEntryService.getEntryForm(branchId, entryDate, {
+        metricIds: roleId === 1 ? null : assignedMetricIds,
+      });
       return res.status(200).json({ data, message: 'Entry form fetched successfully', status: 200, success: true });
     } catch (err) {
       return res.status(500).json({ message: err.message, status: 500, success: false });

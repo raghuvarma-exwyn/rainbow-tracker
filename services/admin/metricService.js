@@ -9,6 +9,11 @@ const { Op } = require('sequelize');
 const { paginationMeta } = require('../../utils/trackerResponse.helper');
 
 exports.createMetric = async (payload, branchIds = []) => {
+  if (payload.allowFutureDate !== undefined && payload.allow_future_date === undefined) {
+    payload.allow_future_date = payload.allowFutureDate;
+  }
+  delete payload.allowFutureDate;
+
   const category = await MetricCategory.findOne({
     where: { id: payload.category_id, isDeleted: 0, status: 1 },
   });
@@ -97,6 +102,11 @@ exports.getMetricById = async (id) => {
 };
 
 exports.updateMetric = async (id, payload, branchIds) => {
+  if (payload.allowFutureDate !== undefined && payload.allow_future_date === undefined) {
+    payload.allow_future_date = payload.allowFutureDate;
+  }
+  delete payload.allowFutureDate;
+
   const t = await sequelize.transaction();
   try {
     const metric = await Metric.findOne({ where: { id, isDeleted: 0 }, transaction: t });

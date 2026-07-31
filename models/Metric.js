@@ -11,6 +11,12 @@ module.exports = (sequelize, DataTypes) => {
         otherKey: 'branch_id',
         as: 'branches',
       });
+      Metric.belongsToMany(models.users, {
+        through: models.user_metrics,
+        foreignKey: 'metric_id',
+        otherKey: 'user_id',
+        as: 'users',
+      });
       Metric.hasMany(models.targets, { foreignKey: 'metric_id', as: 'targets' });
       Metric.hasMany(models.daily_entries, { foreignKey: 'metric_id', as: 'entries' });
     }
@@ -27,6 +33,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     remarks_mandatory: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     higher_is_better: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    allow_future_date: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     display_order: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     status: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     createdby: { type: DataTypes.STRING, allowNull: true },

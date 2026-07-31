@@ -190,7 +190,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Delivery Count\",\n  \"category_id\": {{metricCategoryId}},\n  \"uom\": \"Count\",\n  \"data_type\": \"count\",\n  \"remarks_mandatory\": false,\n  \"higher_is_better\": true,\n  \"status\": 1,\n  \"branchIds\": [{{branchId}}]\n}"
+              "raw": "{\n  \"name\": \"Delivery Count\",\n  \"category_id\": {{metricCategoryId}},\n  \"uom\": \"Count\",\n  \"data_type\": \"count\",\n  \"remarks_mandatory\": false,\n  \"higher_is_better\": true,\n  \"allow_future_date\": false,\n  \"status\": 1,\n  \"branchIds\": [{{branchId}}]\n}"
             },
             "url": "{{baseUrl}}/tracker/metrics"
           }

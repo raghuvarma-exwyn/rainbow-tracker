@@ -6,6 +6,14 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       DailyEntry.belongsTo(models.metrics, { foreignKey: 'metric_id', as: 'metric' });
       DailyEntry.belongsTo(models.branches, { foreignKey: 'branch_id', as: 'branch' });
+      DailyEntry.hasMany(models.daily_entry_due_dates, {
+        foreignKey: 'daily_entry_id',
+        as: 'dueDates',
+      });
+      DailyEntry.hasMany(models.daily_entry_logs, {
+        foreignKey: 'daily_entry_id',
+        as: 'logs',
+      });
     }
   }
 

@@ -4,6 +4,7 @@ const Branch = require('../../models').branches;
 const User = require('../../models').users;
 const Role = require('../../models').roles;
 const Permission = require('../../models').permissions;
+const Metric = require('../../models').metrics;
 const bcrypt = require("bcrypt");
 const { cleanText, generateUserCreationEmail } = require('../../utils/utils');
 const sendMail = require('../../utils/mail');
@@ -22,6 +23,54 @@ const generatePassword = () => {
   return "12345678";
 };
 
+const normalizeIdArray = (values) => {
+  if (!Array.isArray(values)) return null;
+  return [
+    ...new Set(
+      values
+        .map((value) => Number(value))
+        .filter((id) => Number.isInteger(id) && id > 0)
+    ),
+  ];
+};
+
+const resolveAssignableMetricIds = async (branchIds, metricIds) => {
+  const normalizedMetricIds = normalizeIdArray(metricIds) || [];
+  if (!normalizedMetricIds.length) return [];
+
+  const normalizedBranchIds = normalizeIdArray(branchIds) || [];
+  if (!normalizedBranchIds.length) return [];
+
+  const metrics = await Metric.findAll({
+    where: {
+      id: { [Op.in]: normalizedMetricIds },
+      isDeleted: 0,
+      status: 1,
+    },
+    include: [
+      {
+        model: Branch,
+        as: "branches",
+        attributes: ["id"],
+        through: { attributes: [] },
+        where: { id: { [Op.in]: normalizedBranchIds } },
+        required: true,
+      },
+    ],
+    attributes: ["id"],
+  });
+
+  return metrics.map((metric) => metric.id);
+};
+
+const metricListInclude = {
+  model: Metric,
+  as: "metrics",
+  attributes: ["id", "name", "category_id", "uom", "data_type", "status"],
+  through: { attributes: [] },
+  required: false,
+};
+
 exports.createUser = async (payload) => {
   try {
     const {
@@ -30,6 +79,7 @@ exports.createUser = async (payload) => {
       mobile,
       regionId,
       branchId,
+      metricIds,
       role
     } = payload;
     // 🔍 Check duplicates (email OR mobile)
@@ -67,8 +117,18 @@ exports.createUser = async (payload) => {
     });
 
     // 🔗 Assign branches
-    if (branchId && branchId.length > 0) {
-      await user.setBranches(branchId);
+    const normalizedBranchIds = normalizeIdArray(branchId) || [];
+    if (normalizedBranchIds.length > 0) {
+      await user.setBranches(normalizedBranchIds);
+    }
+
+    // 🔗 Assign metrics (must belong to selected units)
+    if (Array.isArray(metricIds)) {
+      const assignableMetricIds = await resolveAssignableMetricIds(
+        normalizedBranchIds,
+        metricIds
+      );
+      await user.setMetrics(assignableMetricIds);
     }
 
     const mailData = {
@@ -104,6 +164,7 @@ exports.updateUser = async (id, payload) => {
       mobile,
       regionId,
       branchId,
+      metricIds,
       role,
       password // optional
     } = payload;
@@ -146,8 +207,22 @@ exports.updateUser = async (id, payload) => {
     });
 
     // 🔗 Update branches (replace existing)
+    let nextBranchIds = null;
     if (Array.isArray(branchId)) {
-      await user.setBranches(branchId);
+      nextBranchIds = normalizeIdArray(branchId) || [];
+      await user.setBranches(nextBranchIds);
+    }
+
+    // 🔗 Update metrics (replace existing when provided)
+    if (Array.isArray(metricIds)) {
+      const branchIdsForMetrics =
+        nextBranchIds ||
+        (await user.getBranches({ attributes: ["id"] })).map((b) => b.id);
+      const assignableMetricIds = await resolveAssignableMetricIds(
+        branchIdsForMetrics,
+        metricIds
+      );
+      await user.setMetrics(assignableMetricIds);
     }
 
     return user;
@@ -206,7 +281,8 @@ exports.getAllUsers = async (filters) => {
         model: Branch,
         as: "branches",
         through: { attributes: [] } // keep this to hide junction table
-      }
+      },
+      metricListInclude,
     ]
   });
   
@@ -277,7 +353,15 @@ exports.createBranchUsers = async () => {
 };
 exports.getUserById = async (id) => {
   return await User.findOne({
-    where: { id, isDeleted: 0 }
+    where: { id, isDeleted: 0 },
+    include: [
+      {
+        model: Branch,
+        as: "branches",
+        through: { attributes: [] },
+      },
+      metricListInclude,
+    ],
   });
 };
 

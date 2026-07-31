@@ -20,6 +20,12 @@ module.exports = (sequelize, DataTypes) => {
         otherKey: 'branch_id',
         as: 'branches'
       });
+      User.belongsToMany(models.metrics, {
+        through: models.user_metrics,
+        foreignKey: 'user_id',
+        otherKey: 'metric_id',
+        as: 'metrics'
+      });
     }
   }
 

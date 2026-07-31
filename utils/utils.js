@@ -206,6 +206,24 @@ async function generateUserCancellationEmail(data) {
     showRefund: data.payment_type === "PayU"
   });
 }
+async function generateTrackerReminderEmail(data) {
+  const html = fs.readFileSync(
+    "./utils/email-templates/tracker-reminder.hbs",
+    "utf8"
+  );
+  const template = handlebars.compile(html);
+  return template({
+    name: data.name,
+    date: data.date,
+    branchName: data.branchName,
+    filled: data.filled,
+    total: data.total,
+    pendingCount: data.pendingCount,
+    fillPercentage: data.fillPercentage,
+    login_url: data.login_url,
+  });
+}
+
 async function generateAdminCancellationEmail(data) {
   const html = fs.readFileSync("./utils/email-templates/admin-appointment-cancel.hbs", "utf8");
 
@@ -271,4 +289,4 @@ const mapCount = (rows) =>
     return acc;
   }, {});
 
-module.exports = { encrypt, decrypt,generateUserCreationEmail, scheduleWhatsappReminder, generateEmployeeCode, generateOTP, generateJitsiRoomId, generateSessionDefinitionUID, validatePayload, generateTxnId, calculateAge, generateUserCancellationEmail, generateAdminCancellationEmail, cleanText, parse12HourTime, mapBy, mapCount, groupBy }
+module.exports = { encrypt, decrypt,generateUserCreationEmail, generateTrackerReminderEmail, scheduleWhatsappReminder, generateEmployeeCode, generateOTP, generateJitsiRoomId, generateSessionDefinitionUID, validatePayload, generateTxnId, calculateAge, generateUserCancellationEmail, generateAdminCancellationEmail, cleanText, parse12HourTime, mapBy, mapCount, groupBy }

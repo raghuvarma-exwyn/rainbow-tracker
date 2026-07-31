@@ -44,6 +44,7 @@ module.exports = {
         },
         remarks_mandatory: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
         higher_is_better: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: true },
+        allow_future_date: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
         ...auditColumns,
       }
     );
