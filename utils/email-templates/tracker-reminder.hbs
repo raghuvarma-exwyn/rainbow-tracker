@@ -1,115 +1,303 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="UTF-8">
-  <title>Daily Tracker Reminder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>Daily Performance Tracker Reminder</title>
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
   <style>
+    body, table, td, a {
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+    }
+    table, td {
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+    }
+    img {
+      -ms-interpolation-mode: bicubic;
+      border: 0;
+      outline: none;
+      text-decoration: none;
+    }
     body {
-      font-family: Arial, sans-serif;
-      background-color: #eaf2ff;
-      margin: 0;
-      padding: 0;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      background-color: #eef2f7;
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+    a {
+      color: #1e65f2;
+    }
+    .email-wrapper {
+      width: 100%;
+      background-color: #eef2f7;
+      padding: 32px 12px;
     }
     .email-container {
+      width: 100%;
       max-width: 600px;
-      margin: auto;
-      background: #ffffff;
-      border-radius: 8px;
+      background-color: #ffffff;
+      border-radius: 12px;
       overflow: hidden;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+    }
+    .accent-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #2e7d32 0%, #43a047 50%, #1e65f2 100%);
     }
     .header {
-      background: #e8f5e9;
+      background-color: #f1f8f2;
       text-align: center;
-      padding: 30px 20px 20px;
-      color: #2e7d32;
+      padding: 28px 32px 24px;
     }
-    .header img {
-      max-width: 60px;
+    .logo {
+      max-width: 72px;
+      height: auto;
+      display: block;
+      margin: 0 auto 16px;
     }
     .header h1 {
+      margin: 0 0 8px;
       font-size: 22px;
-      margin: 20px 0 10px;
-      color: #2e7d32;
+      line-height: 1.3;
+      font-weight: 700;
+      color: #1b5e20;
+      letter-spacing: -0.2px;
     }
-    .header p {
-      margin: 10px 0;
-      color: #444;
+    .header-sub {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #546e7a;
     }
-    .section {
-      padding: 20px 30px;
-      text-align: center;
+    .body {
+      padding: 28px 32px 8px;
+    }
+    .greeting {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1f2937;
     }
     .message {
-      color: #555;
+      margin: 0 0 24px;
       font-size: 15px;
-      margin-top: 10px;
-      line-height: 1.6;
-      text-align: left;
+      line-height: 1.65;
+      color: #4b5563;
+    }
+    .details-card {
+      width: 100%;
+      background-color: #f7f9fc;
+      border: 1px solid #e5ebf5;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .details-card td {
+      padding: 12px 16px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #374151;
+      border-bottom: 1px solid #e8eef7;
+    }
+    .details-card tr:last-child td {
+      border-bottom: none;
+    }
+    .label {
+      width: 42%;
+      font-weight: 600;
+      color: #1f2937;
+      vertical-align: top;
+    }
+    .value {
+      width: 58%;
+      text-align: right;
+      color: #111827;
+      font-weight: 500;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #fff3e0;
+      color: #e65100;
+    }
+    .progress-wrap {
+      margin-top: 18px;
+      margin-bottom: 8px;
+    }
+    .progress-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin: 0 0 6px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background-color: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 8px;
+      background-color: #1e65f2;
+      border-radius: 999px;
+    }
+    .cta-wrap {
+      text-align: center;
+      padding: 28px 32px 32px;
     }
     .btn {
       display: inline-block;
-      background: #1e65f2;
-      color: #fff;
-      padding: 10px 20px;
-      border-radius: 25px;
+      background-color: #1e65f2;
+      color: #ffffff !important;
+      font-size: 15px;
+      font-weight: 600;
       text-decoration: none;
-      margin-top: 20px;
+      padding: 13px 28px;
+      border-radius: 8px;
+      letter-spacing: 0.2px;
+    }
+    .btn:hover {
+      background-color: #1554d1;
     }
     .footer {
-      background: #f5f9ff;
+      background-color: #f7f9fc;
+      border-top: 1px solid #e5ebf5;
       text-align: center;
-      padding: 20px;
+      padding: 20px 28px;
+    }
+    .footer-brand {
+      margin: 0 0 4px;
       font-size: 13px;
-      color: #666;
+      font-weight: 600;
+      color: #374151;
     }
-    .details-box {
-      background: #f5f9ff;
-      padding: 15px;
-      border-radius: 8px;
-      margin-top: 20px;
-      text-align: left;
+    .footer-note {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #9ca3af;
     }
-    .details-box p {
-      margin: 6px 0;
-      font-size: 14px;
-      color: #333;
+    @media only screen and (max-width: 620px) {
+      .email-wrapper {
+        padding: 16px 8px !important;
+      }
+      .header,
+      .body,
+      .cta-wrap {
+        padding-left: 20px !important;
+        padding-right: 20px !important;
+      }
+      .header h1 {
+        font-size: 20px !important;
+      }
+      .label,
+      .value {
+        display: block !important;
+        width: 100% !important;
+        text-align: left !important;
+      }
+      .value {
+        padding-top: 0 !important;
+        padding-bottom: 12px !important;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="email-container">
-    <div class="header">
-      <img src="https://rainbow.exwyn.com/uploads/rainbow-logo.png" alt="Logo">
-      <h1>Daily Performance Tracker Reminder</h1>
-      <p>Please complete today's pending entries.</p>
-    </div>
+  <div class="email-wrapper">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+      <tr>
+        <td align="center">
+          <table role="presentation" class="email-container" cellpadding="0" cellspacing="0" border="0" width="600">
+            <tr>
+              <td class="accent-bar" style="height:4px; background-color:#2e7d32; font-size:0; line-height:0;">&nbsp;</td>
+            </tr>
 
-    <div class="section">
-      <p class="message">
-        Hello <strong>{{name}}</strong>,<br><br>
-        Today's Daily Performance Tracker data{{#if branchName}} for <strong>{{branchName}}</strong>{{/if}}
-        is incomplete for <strong>{{date}}</strong>. Please fill the pending metrics at the earliest.
-      </p>
+            <tr>
+              <td class="header">
+                <img class="logo" src="https://www.rainbowhospitals.in/images/rainbow-logo-2.svg" alt="Rainbow Children's Hospital" width="72">
+                <h1>Daily Performance Tracker Reminder</h1>
+                <p class="header-sub">Please complete today's pending entries.</p>
+              </td>
+            </tr>
 
-      <div class="details-box">
-        <p><strong>Date:</strong> {{date}}</p>
-        {{#if branchName}}
-        <p><strong>Branch:</strong> {{branchName}}</p>
-        {{/if}}
-        <p><strong>Filled:</strong> {{filled}} / {{total}}</p>
-        <p><strong>Pending metrics:</strong> {{pendingCount}}</p>
-        <p><strong>Fill percentage:</strong> {{fillPercentage}}%</p>
-      </div>
+            <tr>
+              <td class="body">
+                <p class="greeting">Hello <strong>{{name}}</strong>,</p>
+                <p class="message">
+                  Today's Daily Performance Tracker data{{#if branchName}} for <strong>{{branchName}}</strong>{{/if}}
+                  is incomplete for <strong>{{date}}</strong>. Please fill the pending metrics at the earliest.
+                </p>
 
-      {{#if login_url}}
-      <a href="{{login_url}}" class="btn">Open Tracker</a>
-      {{/if}}
-    </div>
+                <table role="presentation" class="details-card" cellpadding="0" cellspacing="0" border="0" width="100%">
+                  <tr>
+                    <td class="label">Date</td>
+                    <td class="value">{{date}}</td>
+                  </tr>
+                  {{#if branchName}}
+                  <tr>
+                    <td class="label">Branch</td>
+                    <td class="value">{{branchName}}</td>
+                  </tr>
+                  {{/if}}
+                  <tr>
+                    <td class="label">Filled</td>
+                    <td class="value">{{filled}} / {{total}}</td>
+                  </tr>
+                  <tr>
+                    <td class="label">Pending metrics</td>
+                    <td class="value">{{pendingCount}}</td>
+                  </tr>
+                  <tr>
+                    <td class="label">Fill percentage</td>
+                    <td class="value">
+                      {{fillPercentage}}%
+                      <span class="status-pill" style="margin-left:8px;">Action needed</span>
+                    </td>
+                  </tr>
+                </table>
 
-    <div class="footer">
-      Rainbow Children's Hospital and Birthright<br>
-      This is an automated reminder from Team Rainbow.
-    </div>
+                <div class="progress-wrap">
+                  <p class="progress-label">Completion progress</p>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: {{fillPercentage}}%;"></div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            {{#if login_url}}
+            <tr>
+              <td class="cta-wrap">
+                <a href="{{login_url}}" class="btn" target="_blank" rel="noopener">Open Tracker</a>
+              </td>
+            </tr>
+            {{/if}}
+
+            <tr>
+              <td class="footer">
+                <p class="footer-brand">Rainbow Children's Hospital and Birthright</p>
+                <p class="footer-note">This is an automated reminder from Team Rainbow. Please do not reply to this email.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </div>
 </body>
 </html>
