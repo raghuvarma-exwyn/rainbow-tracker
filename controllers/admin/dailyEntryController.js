@@ -70,7 +70,12 @@ module.exports = {
 
   async updateEntry(req, res) {
     try {
-      const data = await dailyEntryService.updateEntry(req.params.id, { ...req.body, updatedby: auditUser(req) });
+      const roleId = Number(req.user?.user?.role_id || req.user?.roleId || 0);
+      const data = await dailyEntryService.updateEntry(
+        req.params.id,
+        { ...req.body, updatedby: auditUser(req) },
+        { roleId }
+      );
       if (!data) return res.status(404).json({ message: 'Entry not found', status: 404, success: false });
       return res.status(200).json({ data, message: 'Entry updated successfully', status: 200, success: true });
     } catch (err) {

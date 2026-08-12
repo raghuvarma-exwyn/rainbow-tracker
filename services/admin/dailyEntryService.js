@@ -262,7 +262,7 @@ async function resolveNamedAutoMetric(leadMetric, branchId, metricName, transact
 
 /**
  * Resolve the separate "EDD Due" metric that should receive auto count entries
- * when leads are captured on an EDD Lead (allow_future_date) metric.
+ * when leads are captured on an EDD Lead (capture_edd_due) metric.
  */
 async function resolveEddDueMetric(leadMetric, branchId, transaction) {
   return resolveNamedAutoMetric(leadMetric, branchId, 'EDD Due', transaction);
@@ -392,7 +392,7 @@ async function syncEddDueActuals({
     where: { id: metricId, isDeleted: 0 },
     transaction,
   });
-  if (!leadMetric?.allow_future_date) return { targetMetricId: null, synced: [] };
+  if (!leadMetric?.capture_edd_due) return { targetMetricId: null, synced: [] };
 
   const dueMetric = await resolveEddDueMetric(leadMetric, branchId, transaction);
   if (!dueMetric) {
@@ -444,7 +444,7 @@ async function syncAdvanceBookingsActuals({
     where: { id: metricId, isDeleted: 0 },
     transaction,
   });
-  if (!leadMetric?.allow_future_date) return { targetMetricId: null, synced: [] };
+  if (!leadMetric?.capture_edd_due) return { targetMetricId: null, synced: [] };
 
   const uniqueDates = [...new Set((dates || []).filter(Boolean))];
   const countsByDate = new Map();
@@ -557,9 +557,12 @@ async function validateEntryPayload({
       err.statusCode = 400;
       throw err;
     }
-    // Lead capture must be today. Auto count rows may use the expected due date (incl. future).
-    if (entry_date > today && !isAutoEddDue) {
-      const err = new Error('Lead / entry date must be today. Capture EDD Due (expected due date) in due_dates');
+    // Future entry dates are allowed only for metrics with allow_future_date
+    // (or auto EDD Due rows that land on the expected due date).
+    if (entry_date > today && !isAutoEddDue && !metric.allow_future_date) {
+      const err = new Error(
+        `Metric "${metric.name}" does not allow capture for future dates`
+      );
       err.statusCode = 400;
       throw err;
     }
@@ -580,7 +583,7 @@ async function validateEntryPayload({
   const count = Math.round(Number(actual_value));
   const dates = normalizeDueDates(due_dates);
 
-  if (metric.allow_future_date) {
+  if (metric.capture_edd_due) {
     if (isAutoEddDue) {
       if (dates.length > 0) {
         const err = new Error('Auto EDD Due count rows cannot include due_dates');
@@ -605,7 +608,7 @@ async function validateEntryPayload({
         }
         if (dueDate < minDueDate) {
           const err = new Error(
-            `EDD Due must be after today (${leadDate}) for "${metric.name}"`
+            `EDD Due must be after the entry date (${leadDate}) for "${metric.name}"`
           );
           err.statusCode = 400;
           throw err;
@@ -617,7 +620,9 @@ async function validateEntryPayload({
       throw err;
     }
   } else if (dates.length > 0) {
-    const err = new Error(`EDD Due dates are only allowed for EDD metrics ("${metric.name}")`);
+    const err = new Error(
+      `EDD Due dates are only allowed for metrics with Capture EDD Due ("${metric.name}")`
+    );
     err.statusCode = 400;
     throw err;
   }
@@ -663,7 +668,7 @@ exports.createEntry = async (payload) => {
       t
     );
 
-    if (metric.allow_future_date) {
+    if (metric.capture_edd_due) {
       await syncLeadDerivedActuals({
         branchId: entryPayload.branch_id,
         metricId: entryPayload.metric_id,
@@ -690,11 +695,6 @@ exports.createBulkEntries = async ({ entry_date, branch_id, entries, createdby }
   const today = todayInTz();
   if (entry_date < today) {
     const err = new Error('Daily entries cannot be added for past dates');
-    err.statusCode = 400;
-    throw err;
-  }
-  if (entry_date > today) {
-    const err = new Error('Lead / entry date must be today. Capture EDD Due (expected due date) in due_dates');
     err.statusCode = 400;
     throw err;
   }
@@ -802,7 +802,7 @@ exports.createBulkEntries = async ({ entry_date, branch_id, entries, createdby }
           results.created.push(created.id);
         }
 
-        if (metric.allow_future_date) {
+        if (metric.capture_edd_due) {
           const dates = new Set([
             ...(eddSyncKeys.get(item.metric_id) || []),
             ...previousDates,
@@ -927,16 +927,16 @@ exports.getEntryForm = async (branchId, entryDate, options = {}) => {
 
       const targetValue = await targetService.getDailyTargetValue(metric.id, branchId, entryDate);
       const existing = entryMap[metric.id];
-      const dueCount = metric.allow_future_date
+      const dueCount = metric.capture_edd_due
         ? await countDueDatesOnDate(branchId, metric.id, entryDate)
         : 0;
       const serialized = serializeEntry(existing);
 
-      if (metric.allow_future_date && serialized && serialized.is_auto_edd_due) {
+      if (metric.capture_edd_due && serialized && serialized.is_auto_edd_due) {
         serialized.actual_value = dueCount;
       }
 
-      const evaluationActual = metric.allow_future_date
+      const evaluationActual = metric.capture_edd_due
         ? dueCount
         : existing
           ? existing.actual_value
@@ -958,12 +958,21 @@ exports.getEntryForm = async (branchId, entryDate, options = {}) => {
   return { branchId, entryDate, items: items.filter(Boolean) };
 };
 
-exports.updateEntry = async (id, payload) => {
+exports.updateEntry = async (id, payload, options = {}) => {
   const entry = await DailyEntry.findOne({
     where: { id, isDeleted: 0 },
     include: [dueDateInclude],
   });
   if (!entry) return null;
+
+  const roleId = Number(options.roleId || 0);
+  const today = todayInTz();
+  // Non-admins (role_id !== 1) may edit today's entries only.
+  if (roleId !== 1 && entry.entry_date !== today) {
+    const err = new Error('You can only edit daily entries for today');
+    err.statusCode = 403;
+    throw err;
+  }
 
   const metric = await Metric.findOne({ where: { id: entry.metric_id, isDeleted: 0 } });
   const isAutoEddDue =
@@ -976,7 +985,7 @@ exports.updateEntry = async (id, payload) => {
     isAutoEddDue ||
     isAutoAdvanceBooking ||
     ((entry.dueDates || []).length === 0 &&
-      metric?.allow_future_date &&
+      metric?.capture_edd_due &&
       payload.due_dates === undefined &&
       isAutoGeneratedMetricName(metric?.name));
 
@@ -999,7 +1008,7 @@ exports.updateEntry = async (id, payload) => {
           {
             model: Metric,
             as: 'metric',
-            where: { isDeleted: 0, status: 1, allow_future_date: true },
+            where: { isDeleted: 0, status: 1, capture_edd_due: true },
             required: true,
           },
         ],
@@ -1131,7 +1140,7 @@ exports.updateEntry = async (id, payload) => {
       );
     }
 
-    if (metric?.allow_future_date) {
+    if (metric?.capture_edd_due) {
       await syncLeadDerivedActuals({
         branchId: entry.branch_id,
         metricId: entry.metric_id,
@@ -1169,7 +1178,7 @@ exports.deleteEntry = async (id, updatedby) => {
   const previousDates = await collectEntryDueDates(entry.id);
   const branchId = entry.branch_id;
   const metricId = entry.metric_id;
-  const allowFuture = Boolean(entry.metric?.allow_future_date);
+  const captureEddDue = Boolean(entry.metric?.capture_edd_due);
 
   const t = await sequelize.transaction();
   try {
@@ -1193,7 +1202,7 @@ exports.deleteEntry = async (id, updatedby) => {
       t
     );
 
-    if (allowFuture && previousDates.length) {
+    if (captureEddDue && previousDates.length) {
       await syncLeadDerivedActuals({
         branchId,
         metricId,

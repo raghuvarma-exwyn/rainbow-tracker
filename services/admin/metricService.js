@@ -8,11 +8,20 @@ const {
 const { Op } = require('sequelize');
 const { paginationMeta } = require('../../utils/trackerResponse.helper');
 
-exports.createMetric = async (payload, branchIds = []) => {
+function normalizeMetricFlags(payload) {
   if (payload.allowFutureDate !== undefined && payload.allow_future_date === undefined) {
     payload.allow_future_date = payload.allowFutureDate;
   }
   delete payload.allowFutureDate;
+
+  if (payload.captureEddDue !== undefined && payload.capture_edd_due === undefined) {
+    payload.capture_edd_due = payload.captureEddDue;
+  }
+  delete payload.captureEddDue;
+}
+
+exports.createMetric = async (payload, branchIds = []) => {
+  normalizeMetricFlags(payload);
 
   const category = await MetricCategory.findOne({
     where: { id: payload.category_id, isDeleted: 0, status: 1 },
@@ -102,10 +111,7 @@ exports.getMetricById = async (id) => {
 };
 
 exports.updateMetric = async (id, payload, branchIds) => {
-  if (payload.allowFutureDate !== undefined && payload.allow_future_date === undefined) {
-    payload.allow_future_date = payload.allowFutureDate;
-  }
-  delete payload.allowFutureDate;
+  normalizeMetricFlags(payload);
 
   const t = await sequelize.transaction();
   try {
