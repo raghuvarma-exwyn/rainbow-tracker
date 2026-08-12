@@ -16,8 +16,8 @@ module.exports.start = () => {
   schedule.scheduleJob(
     JOB_NAME,
     {
-      rule: "* * * * *", // ⏱ Every 1 minute (IST)
-      //rule: "0 16 * * *", // 4:00 PM daily
+      //rule: "* * * * *", // ⏱ Every 1 minute (IST)
+      rule: "0 16 * * *", // 4:00 PM daily
       tz: IST_TZ,
     },
     async () => {
