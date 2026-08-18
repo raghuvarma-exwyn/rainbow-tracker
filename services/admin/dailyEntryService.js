@@ -6,12 +6,97 @@ const {
   branches: Branch,
   metric_categories: MetricCategory,
   metric_branches: MetricBranch,
+  globalSettings: GlobalSettings,
   sequelize,
 } = require('../../models');
 const { Op } = require('sequelize');
 const targetService = require('./targetService');
-const { evaluatePerformance, dayjs, TZ, todayInTz, nowInTz } = require('../../utils/performanceTracker.helper');
+const {
+  evaluatePerformance,
+  dayjs,
+  TZ,
+  todayInTz,
+  nowInTz,
+  addDaysYmd,
+  safeFormatDate,
+} = require('../../utils/performanceTracker.helper');
 const { paginationMeta } = require('../../utils/trackerResponse.helper');
+
+const ADMIN_ROLE_ID = 1;
+const DAILY_ENTRY_EDIT_DAYS_SETTING_KEY = 'daily_entry_edit_days';
+const DAILY_ENTRY_EDIT_DAYS_ALIASES = [
+  DAILY_ENTRY_EDIT_DAYS_SETTING_KEY,
+  'no_of_days',
+  'no of days',
+  'edit_days',
+];
+
+function parseDailyEntryEditDays(raw, fallback = 0) {
+  const n = typeof raw === 'number' ? raw : Number(String(raw ?? '').trim());
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.floor(n);
+}
+
+function dailyEntryEditRestrictionMessage(allowedDays = 0) {
+  const days = parseDailyEntryEditDays(allowedDays, 0);
+  if (days <= 0) return 'You can only edit daily entries from today onward';
+  if (days === 1) return 'You can only edit daily entries from yesterday onward';
+  return `You can only edit daily entries from the last ${days} days onward`;
+}
+
+function canAddDailyEntryOnDate(roleId, entryDate, today) {
+  const ymd = safeFormatDate(entryDate);
+  const todayYmd = safeFormatDate(today);
+  if (!ymd || !todayYmd) return false;
+  if (Number(roleId) === ADMIN_ROLE_ID) return true;
+  return ymd >= todayYmd;
+}
+
+function canEditDailyEntryOnDate(roleId, entryDate, today, allowedDays = 0) {
+  const ymd = safeFormatDate(entryDate);
+  const todayYmd = safeFormatDate(today);
+  if (!ymd || !todayYmd) return false;
+  if (Number(roleId) === ADMIN_ROLE_ID) return true;
+  const days = parseDailyEntryEditDays(allowedDays, 0);
+  return ymd >= addDaysYmd(-days, todayYmd);
+}
+
+async function getDailyEntryEditDays(fallback = 0) {
+  const rows = await GlobalSettings.findAll({
+    where: {
+      isDeleted: 0,
+      key: { [Op.in]: DAILY_ENTRY_EDIT_DAYS_ALIASES },
+    },
+    attributes: ['key', 'value'],
+  });
+  const byKey = {};
+  for (const row of rows) {
+    if (!row?.key) continue;
+    byKey[row.key] = row.value;
+    byKey[String(row.key).toLowerCase()] = row.value;
+  }
+  for (const key of DAILY_ENTRY_EDIT_DAYS_ALIASES) {
+    const value = byKey[key] ?? byKey[String(key).toLowerCase()];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      return parseDailyEntryEditDays(value, fallback);
+    }
+  }
+  return fallback;
+}
+
+function assertCanAddDailyEntryOnDate(roleId, entryDate, today = todayInTz()) {
+  if (canAddDailyEntryOnDate(roleId, entryDate, today)) return;
+  const err = new Error('Daily entries cannot be added for past dates');
+  err.statusCode = 400;
+  throw err;
+}
+
+function assertCanEditDailyEntryOnDate(roleId, entryDate, allowedDays, today = todayInTz()) {
+  if (canEditDailyEntryOnDate(roleId, entryDate, today, allowedDays)) return;
+  const err = new Error(dailyEntryEditRestrictionMessage(allowedDays));
+  err.statusCode = 403;
+  throw err;
+}
 
 const dueDateInclude = {
   model: DailyEntryDueDate,
@@ -528,6 +613,7 @@ async function validateEntryPayload({
   const today = todayInTz();
   const isUpdate = Boolean(options.isUpdate);
   const isAutoEddDue = Boolean(options.isAutoEddDue);
+  const roleId = Number(options.roleId || 0);
 
   const metric = await Metric.findOne({
     where: { id: metric_id, isDeleted: 0, status: 1 },
@@ -552,11 +638,7 @@ async function validateEntryPayload({
   }
 
   if (entry_date && !isUpdate) {
-    if (entry_date < today) {
-      const err = new Error('Daily entries cannot be added for past dates');
-      err.statusCode = 400;
-      throw err;
-    }
+    assertCanAddDailyEntryOnDate(roleId, entry_date, today);
     // Future entry dates are allowed only for metrics with allow_future_date
     // (or auto EDD Due rows that land on the expected due date).
     if (entry_date > today && !isAutoEddDue && !metric.allow_future_date) {
@@ -630,9 +712,9 @@ async function validateEntryPayload({
   return metric;
 }
 
-exports.createEntry = async (payload) => {
+exports.createEntry = async (payload, options = {}) => {
   const { due_dates, ...entryPayload } = payload;
-  const metric = await validateEntryPayload(payload);
+  const metric = await validateEntryPayload(payload, { roleId: options.roleId });
 
   const existing = await DailyEntry.findOne({
     where: {
@@ -691,13 +773,9 @@ exports.createEntry = async (payload) => {
   }
 };
 
-exports.createBulkEntries = async ({ entry_date, branch_id, entries, createdby }) => {
+exports.createBulkEntries = async ({ entry_date, branch_id, entries, createdby }, options = {}) => {
   const today = todayInTz();
-  if (entry_date < today) {
-    const err = new Error('Daily entries cannot be added for past dates');
-    err.statusCode = 400;
-    throw err;
-  }
+  assertCanAddDailyEntryOnDate(options.roleId, entry_date, today);
 
   const t = await sequelize.transaction();
   const results = {
@@ -721,7 +799,7 @@ exports.createBulkEntries = async ({ entry_date, branch_id, entries, createdby }
           due_dates: item.due_dates,
           createdby,
         };
-        const metric = await validateEntryPayload(payload);
+        const metric = await validateEntryPayload(payload, { roleId: options.roleId });
 
         const existing = await DailyEntry.findOne({
           where: { entry_date, branch_id, metric_id: item.metric_id, isDeleted: 0 },
@@ -966,13 +1044,8 @@ exports.updateEntry = async (id, payload, options = {}) => {
   if (!entry) return null;
 
   const roleId = Number(options.roleId || 0);
-  const today = todayInTz();
-  // Non-admins (role_id !== 1) may edit today's entries only.
-  if (roleId !== 1 && entry.entry_date !== today) {
-    const err = new Error('You can only edit daily entries for today');
-    err.statusCode = 403;
-    throw err;
-  }
+  const allowedDays = await getDailyEntryEditDays();
+  assertCanEditDailyEntryOnDate(roleId, entry.entry_date, allowedDays);
 
   const metric = await Metric.findOne({ where: { id: entry.metric_id, isDeleted: 0 } });
   const isAutoEddDue =

@@ -1,11 +1,15 @@
 const dailyEntryService = require('../../services/admin/dailyEntryService');
 
 const auditUser = (req) => req.user?.user?.first_name + ' ' + req.user?.user?.last_name || req.user?.user?.email || String(req.user?.user?.id || 'system');
+const requestRoleId = (req) => Number(req.user?.user?.role_id || req.user?.roleId || 0);
 
 module.exports = {
   async createEntry(req, res) {
     try {
-      const data = await dailyEntryService.createEntry({ ...req.body, createdby: auditUser(req) });
+      const data = await dailyEntryService.createEntry(
+        { ...req.body, createdby: auditUser(req) },
+        { roleId: requestRoleId(req) }
+      );
       return res.status(200).json({ data, message: 'Daily entry created successfully', status: 200, success: true });
     } catch (err) {
       return res.status(err.statusCode || 500).json({ message: err.message, status: err.statusCode || 500, success: false });
@@ -14,7 +18,10 @@ module.exports = {
 
   async createBulkEntries(req, res) {
     try {
-      const data = await dailyEntryService.createBulkEntries({ ...req.body, createdby: auditUser(req) });
+      const data = await dailyEntryService.createBulkEntries(
+        { ...req.body, createdby: auditUser(req) },
+        { roleId: requestRoleId(req) }
+      );
       return res.status(200).json({ data, message: 'Bulk entries processed', status: 200, success: true });
     } catch (err) {
       return res.status(err.statusCode || 500).json({ message: err.message, status: err.statusCode || 500, success: false });
@@ -45,7 +52,7 @@ module.exports = {
       if (!branchId || !entryDate) {
         return res.status(400).json({ message: 'branchId and entryDate are required', status: 400, success: false });
       }
-      const roleId = Number(req.user?.user?.role_id || req.user?.roleId || 0);
+      const roleId = requestRoleId(req);
       const assignedMetricIds = Array.isArray(req.user?.metricIds)
         ? req.user.metricIds
         : [];
@@ -70,7 +77,7 @@ module.exports = {
 
   async updateEntry(req, res) {
     try {
-      const roleId = Number(req.user?.user?.role_id || req.user?.roleId || 0);
+      const roleId = requestRoleId(req);
       const data = await dailyEntryService.updateEntry(
         req.params.id,
         { ...req.body, updatedby: auditUser(req) },

@@ -46,7 +46,14 @@ async function getBranchFillStats(branchId, entryDate) {
 
   const total = mappings.length;
   if (!total) {
-    return { total: 0, filled: 0, pending: 0, fillPercentage: 100 };
+    return {
+      total: 0,
+      filled: 0,
+      pending: 0,
+      fillPercentage: 100,
+      metricIds: [],
+      filledMetricIds: [],
+    };
   }
 
   const metricIds = mappings.map((m) => m.metric_id);
@@ -59,11 +66,48 @@ async function getBranchFillStats(branchId, entryDate) {
     },
     attributes: ['metric_id'],
   });
-  const filled = new Set(filledEntries.map((e) => e.metric_id)).size;
+  const filledMetricIds = [...new Set(filledEntries.map((e) => e.metric_id))];
+  const filled = filledMetricIds.length;
+  const pending = total - filled;
+  const fillPercentage = parseFloat(((filled / total) * 100).toFixed(2));
+
+  return { total, filled, pending, fillPercentage, metricIds, filledMetricIds };
+}
+
+/**
+ * Restrict branch fill stats to the metrics assigned to a user.
+ */
+function mapFillStatsForUser(branchStats, userMetricIds) {
+  const assignedIds = Array.isArray(userMetricIds)
+    ? userMetricIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
+    : [];
+
+  if (!assignedIds.length) {
+    return { total: 0, filled: 0, pending: 0, fillPercentage: 100 };
+  }
+
+  const assignedSet = new Set(assignedIds);
+  const relevantMetricIds = (branchStats.metricIds || []).filter((id) => assignedSet.has(id));
+  const total = relevantMetricIds.length;
+  if (!total) {
+    return { total: 0, filled: 0, pending: 0, fillPercentage: 100 };
+  }
+
+  const filledSet = new Set(branchStats.filledMetricIds || []);
+  const filled = relevantMetricIds.filter((id) => filledSet.has(id)).length;
   const pending = total - filled;
   const fillPercentage = parseFloat(((filled / total) * 100).toFixed(2));
 
   return { total, filled, pending, fillPercentage };
+}
+
+function summaryStats(stats) {
+  return {
+    total: stats.total,
+    filled: stats.filled,
+    pending: stats.pending,
+    fillPercentage: stats.fillPercentage,
+  };
 }
 
 /**
@@ -130,7 +174,7 @@ exports.sendTodayDataReminders = async (options = {}) => {
         branchName: branch.name,
         status: 'skipped',
         reason: 'complete',
-        ...stats,
+        ...summaryStats(stats),
       });
       continue;
     }
@@ -147,14 +191,24 @@ exports.sendTodayDataReminders = async (options = {}) => {
         ],
       },
       attributes: ['id', 'first_name', 'middle_name', 'last_name', 'mobile_no', 'email_id'],
-      include: [{
-        model: Branch,
-        as: 'branches',
-        attributes: ['id'],
-        through: { attributes: [] },
-        where: { id: branch.id },
-        required: true,
-      }],
+      include: [
+        {
+          model: Branch,
+          as: 'branches',
+          attributes: ['id'],
+          through: { attributes: [] },
+          where: { id: branch.id },
+          required: true,
+        },
+        {
+          model: Metric,
+          as: 'metrics',
+          attributes: ['id'],
+          through: { attributes: [] },
+          where: { isDeleted: 0, status: 1 },
+          required: false,
+        },
+      ],
     });
 
     const recipients = [];
@@ -169,11 +223,18 @@ exports.sendTodayDataReminders = async (options = {}) => {
       if (seenKeys.has(key)) continue;
       seenKeys.add(key);
 
+      const userMetricIds = (user.metrics || []).map((m) => m.id);
+      const userStats = mapFillStatsForUser(stats, userMetricIds);
+
+      // Only remind users who have assigned metrics pending for this branch
+      if (userStats.total === 0 || userStats.fillPercentage >= 100) continue;
+
       recipients.push({
         userId: user.id,
         name: displayName(user),
         mobile,
         email,
+        stats: userStats,
       });
     }
 
@@ -184,12 +245,13 @@ exports.sendTodayDataReminders = async (options = {}) => {
         branchName: branch.name,
         status: 'skipped',
         reason: 'no_user_recipients',
-        ...stats,
+        ...summaryStats(stats),
       });
       continue;
     }
 
     for (const recipient of recipients) {
+      const userStats = recipient.stats;
       summary.remindersQueued += 1;
       const detail = {
         userId: recipient.userId,
@@ -198,7 +260,7 @@ exports.sendTodayDataReminders = async (options = {}) => {
         email: recipient.email,
         branchId: branch.id,
         branchName: branch.name,
-        ...stats,
+        ...userStats,
       };
 
       if (dryRun) {
@@ -216,8 +278,8 @@ exports.sendTodayDataReminders = async (options = {}) => {
           // await sendTodayDataReminderSMS(recipient.mobile, {
           //   name: recipient.name,
           //   date: entryDate,
-          //   pendingCount: stats.pending,
-          //   fillPercentage: stats.fillPercentage,
+          //   pendingCount: userStats.pending,
+          //   fillPercentage: userStats.fillPercentage,
           //   branchName: branch.name,
           // });
           // channels.sms = 'sent';
@@ -237,10 +299,10 @@ exports.sendTodayDataReminders = async (options = {}) => {
             name: recipient.name,
             date: entryDate,
             branchName: branch.name,
-            filled: stats.filled,
-            total: stats.total,
-            pendingCount: stats.pending,
-            fillPercentage: stats.fillPercentage,
+            filled: userStats.filled,
+            total: userStats.total,
+            pendingCount: userStats.pending,
+            fillPercentage: userStats.fillPercentage,
             login_url: loginUrl,
           });
           await sendMail(
@@ -286,3 +348,4 @@ exports.sendTodayDataReminders = async (options = {}) => {
 };
 
 exports.getBranchFillStats = getBranchFillStats;
+exports.mapFillStatsForUser = mapFillStatsForUser;

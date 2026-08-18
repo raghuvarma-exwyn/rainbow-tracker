@@ -20,6 +20,11 @@ function todayInTz() {
   return nowInTz().format('YYYY-MM-DD');
 }
 
+/** Add (or subtract) days from a YYYY-MM-DD date in app timezone. */
+function addDaysYmd(days, fromDate = todayInTz()) {
+  return dayjs.tz(fromDate, TZ).add(days, 'day').format('YYYY-MM-DD');
+}
+
 /**
  * Normalize any date-like input to YYYY-MM-DD in Asia/Kolkata.
  * Plain YYYY-MM-DD strings are kept as-is (calendar date, no TZ shift).
@@ -121,6 +126,7 @@ module.exports = {
   nowInTz,
   nowInTzForDb,
   todayInTz,
+  addDaysYmd,
   safeFormatDate,
   findApplicableTarget,
   evaluatePerformance,
