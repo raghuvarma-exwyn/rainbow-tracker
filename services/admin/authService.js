@@ -85,6 +85,13 @@ exports.login = async (payload) => {
     };
   }
   console.log(existingUser);
+  if (Number(existingUser.isDeleted) === 1 || Number(existingUser.status) !== 1) {
+    return {
+      status: 403,
+      message: 'Your account has been deactivated. Please contact the administrator.',
+      data: []
+    };
+  }
   if (!existingUser.password) {
     return {
       status: 400,

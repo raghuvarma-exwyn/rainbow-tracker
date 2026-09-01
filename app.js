@@ -31,7 +31,7 @@ app.use(logger);
 
 /* ---------- HEALTH ---------- */
 app.get("/", (_req, res) => {
-  res.json({ status: "Rainbow Roster API running" });
+  res.json({ status: "Rainbow Daily Tracker API running" });
 });
 
 /* ---------- SWAGGER ---------- */

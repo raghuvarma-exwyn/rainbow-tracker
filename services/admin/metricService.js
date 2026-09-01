@@ -18,6 +18,11 @@ function normalizeMetricFlags(payload) {
     payload.capture_edd_due = payload.captureEddDue;
   }
   delete payload.captureEddDue;
+
+  if (payload.editDays !== undefined && payload.edit_days === undefined) {
+    payload.edit_days = payload.editDays;
+  }
+  delete payload.editDays;
 }
 
 exports.createMetric = async (payload, branchIds = []) => {

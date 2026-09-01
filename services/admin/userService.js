@@ -141,12 +141,12 @@ exports.createUser = async (payload) => {
     // 📧 Send credentials
     const userCreationEmailHtml = await generateUserCreationEmail(mailData);
 
-    // await sendMail(
-    //   email,
-    //   `Account Created Successfully`,
-    //   userCreationEmailHtml,
-    //   []
-    // );
+    await sendMail(
+      email,
+      `Rainbow Daily Tracker - Account Created Successfully`,
+      userCreationEmailHtml,
+      []
+    );
 
     return user;
 
@@ -166,6 +166,7 @@ exports.updateUser = async (id, payload) => {
       branchId,
       metricIds,
       role,
+      status,
       password // optional
     } = payload;
 
@@ -200,6 +201,7 @@ exports.updateUser = async (id, payload) => {
       first_name,
       middle_name,
       last_name,
+      status,
       email_id: email ?? user.email_id,
       mobile_no: mobile ?? user.mobile_no,
       role_id: role ?? user.role_id,

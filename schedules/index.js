@@ -7,7 +7,7 @@ module.exports.start = () => {
   console.log("🕒 Initializing schedulers...");
   dbBackupSchedule.start();
   masterSyncSchedule.start();
-  trackerReminderSchedule.start();
+  //trackerReminderSchedule.start();
   console.log("✅ All schedulers started");
   console.log("📋 Active jobs:", Object.keys(schedule.scheduledJobs));
 };

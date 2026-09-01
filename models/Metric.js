@@ -35,6 +35,7 @@ module.exports = (sequelize, DataTypes) => {
     higher_is_better: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     allow_future_date: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     capture_edd_due: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    edit_days: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     display_order: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     status: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     createdby: { type: DataTypes.STRING, allowNull: true },

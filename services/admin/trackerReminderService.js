@@ -309,7 +309,7 @@ exports.sendTodayDataReminders = async (options = {}) => {
             recipient.email,
             `Reminder: Fill Daily Performance Tracker (${entryDate})`,
             html,
-            []
+            ['sujith.s@rainbowhospitals.in']
           );
           channels.email = 'sent';
           summary.emailSent += 1;

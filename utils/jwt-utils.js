@@ -63,7 +63,6 @@ function generateToken(userData, options = {}) {
         const expiresInMs = parseExpiryToMs(tokenOptions.expiresIn);
         expiryTime.setTime(expiryTime.getTime() + expiresInMs);
 
-        // Store token metadata
         tokenStore.set(tokenId, {
             userId: userData.id,
             tokenType: payload.tokenType,
